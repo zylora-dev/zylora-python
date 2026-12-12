@@ -126,7 +126,7 @@ class BatchResponse(BaseModel):
     failed: int = 0
 
     @model_validator(mode="after")
-    def _compute_stats(self) -> "BatchResponse":
+    def _compute_stats(self) -> BatchResponse:
         if not self.total and self.results:
             self.total = len(self.results)
             self.succeeded = sum(
