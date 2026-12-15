@@ -25,26 +25,30 @@ from zylora.decorator import fn
 from zylora.exceptions import (
     AuthenticationError,
     BuildError,
+    FunctionError,
     FunctionNotFoundError,
     InsufficientCreditsError,
     NoCapacityError,
     ProviderError,
     RateLimitError,
+    TierLimitError,
     ValidationError,
     ZyloraError,
     ZyloraTimeoutError,
 )
 
-__version__ = "0.1.1"
+__version__ = "0.2.0"
 
 __all__ = [
     "AuthenticationError",
     "BuildError",
+    "FunctionError",
     "FunctionNotFoundError",
     "InsufficientCreditsError",
     "NoCapacityError",
     "ProviderError",
     "RateLimitError",
+    "TierLimitError",
     "ValidationError",
     "Zylora",
     "ZyloraError",

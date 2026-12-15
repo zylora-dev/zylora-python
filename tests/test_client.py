@@ -111,3 +111,23 @@ def test_invoke_auth_error(monkeypatch: pytest.MonkeyPatch) -> None:
     zy = Zylora(api_key="zy_bad_key", api_url="https://mock.api")
     with pytest.raises(AuthenticationError, match="Invalid API key"):
         zy.invoke("embed", {"text": "hello"})
+
+
+def test_error_codes_map_to_specific_exceptions() -> None:
+    import httpx
+
+    from zylora import FunctionError, NoCapacityError, TierLimitError
+    from zylora.client import _map_error
+
+    def make(status: int, code: str) -> httpx.Response:
+        return httpx.Response(
+            status,
+            json={"error": {"code": code, "message": "m", "hint": "do x", "request_id": "r"}},
+        )
+
+    assert isinstance(_map_error(make(403, "tier_limit")), TierLimitError)
+    assert isinstance(_map_error(make(503, "capacity_unavailable")), NoCapacityError)
+    err = _map_error(make(422, "oom"))
+    assert isinstance(err, FunctionError)
+    assert err.code == "oom" and err.hint == "do x"
+    assert "Next step: do x" in str(err)
