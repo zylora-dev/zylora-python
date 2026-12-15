@@ -75,6 +75,7 @@ class ErrorDetail(BaseModel):
     code: str
     message: str
     request_id: str | None = None
+    hint: str | None = None
 
 
 class ErrorResponse(BaseModel):

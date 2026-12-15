@@ -9,15 +9,26 @@ from __future__ import annotations
 class ZyloraError(Exception):
     """Base exception for all Zylora SDK errors."""
 
-    def __init__(self, message: str, *, request_id: str | None = None) -> None:
+    def __init__(
+        self,
+        message: str,
+        *,
+        request_id: str | None = None,
+        code: str | None = None,
+        hint: str | None = None,
+    ) -> None:
         self.message = message
         self.request_id = request_id
+        self.code = code
+        self.hint = hint
         super().__init__(message)
 
     def __str__(self) -> str:
         base = self.message
         if self.request_id:
             base += f" [request_id: {self.request_id}]"
+        if self.hint:
+            base += f"\nNext step: {self.hint}"
         return base
 
 
@@ -46,8 +57,10 @@ class RateLimitError(ZyloraError):
         *,
         request_id: str | None = None,
         retry_after: int = 0,
+        code: str | None = None,
+        hint: str | None = None,
     ) -> None:
-        super().__init__(message, request_id=request_id)
+        super().__init__(message, request_id=request_id, code=code, hint=hint)
         self.retry_after = retry_after
 
 
@@ -68,4 +81,12 @@ class ValidationError(ZyloraError):
 
 
 class NoCapacityError(ZyloraError):
-    """No GPU capacity available to serve the request."""
+    """No GPU capacity right now (code ``capacity_unavailable``). Retry shortly."""
+
+
+class TierLimitError(ZyloraError):
+    """The plan does not include this (code ``tier_limit``): GPU, mode, run length."""
+
+
+class FunctionError(ZyloraError):
+    """The function raised (code ``function_error``) or ran out of memory (``oom``)."""

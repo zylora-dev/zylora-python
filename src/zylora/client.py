@@ -17,10 +17,14 @@ import zylora
 from zylora.config import Config, resolve_config
 from zylora.exceptions import (
     AuthenticationError,
+    BuildError,
+    FunctionError,
     FunctionNotFoundError,
     InsufficientCreditsError,
     NoCapacityError,
+    ProviderError,
     RateLimitError,
+    TierLimitError,
     ValidationError,
     ZyloraError,
     ZyloraTimeoutError,
@@ -219,9 +223,7 @@ class Zylora:
         )
         return BatchResponse.model_validate(resp.json())
 
-    async def astream(
-        self, function: str, input: Any = None
-    ) -> AsyncIterator[str]:
+    async def astream(self, function: str, input: Any = None) -> AsyncIterator[str]:
         """Async version of :meth:`stream`."""
         config = resolve_config()
         payload, _ = serialize_input(input)
@@ -235,9 +237,7 @@ class Zylora:
             async for chunk in _parse_sse_async(resp):
                 yield chunk
 
-    async def ainvoke_async(
-        self, function: str, input: Any = None
-    ) -> AsyncJob:
+    async def ainvoke_async(self, function: str, input: Any = None) -> AsyncJob:
         """Async version of :meth:`invoke_async`."""
         config = resolve_config()
         payload, _ = serialize_input(input)
@@ -365,9 +365,7 @@ class AsyncJob:
             time.sleep(poll_interval)
         raise ZyloraTimeoutError(f"Job {self.job_id} did not complete within {timeout}s")
 
-    async def aresult(
-        self, *, timeout: float = 300.0, poll_interval: float = 1.0
-    ) -> Any:
+    async def aresult(self, *, timeout: float = 300.0, poll_interval: float = 1.0) -> Any:
         """Async variant of :meth:`result`."""
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
@@ -399,25 +397,44 @@ _ERROR_MAP: dict[int, type[ZyloraError]] = {
     503: NoCapacityError,
 }
 
+# The engine's stable error codes win over the HTTP status.
+_CODE_MAP: dict[str, type[ZyloraError]] = {
+    "capacity_unavailable": NoCapacityError,
+    "tier_limit": TierLimitError,
+    "bootstrap_failed": ProviderError,
+    "provider_error": ProviderError,
+    "function_error": FunctionError,
+    "oom": FunctionError,
+    "timeout": ZyloraTimeoutError,
+    "build_failed": BuildError,
+    "insufficient_credits": InsufficientCreditsError,
+}
+
 
 def _map_error(resp: httpx.Response) -> ZyloraError:
     """Convert an HTTP error response into the appropriate exception."""
     request_id: str | None = resp.headers.get("x-request-id")
+    code: str | None = None
+    hint: str | None = None
 
     try:
         body = ErrorResponse.model_validate(resp.json())
         message = body.error.message
         request_id = body.error.request_id or request_id
+        code = body.error.code
+        hint = body.error.hint
     except Exception:
         message = resp.text or f"HTTP {resp.status_code}"
 
-    exc_cls = _ERROR_MAP.get(resp.status_code, ZyloraError)
+    exc_cls = _CODE_MAP.get(code or "") or _ERROR_MAP.get(resp.status_code, ZyloraError)
 
     if exc_cls is RateLimitError:
         retry_after = int(resp.headers.get("retry-after", "0"))
-        return RateLimitError(message, request_id=request_id, retry_after=retry_after)
+        return RateLimitError(
+            message, request_id=request_id, retry_after=retry_after, code=code, hint=hint
+        )
 
-    return exc_cls(message, request_id=request_id)
+    return exc_cls(message, request_id=request_id, code=code, hint=hint)
 
 
 def _check_response(resp: httpx.Response) -> None:
