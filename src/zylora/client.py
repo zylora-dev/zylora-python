@@ -54,7 +54,7 @@ class Zylora:
         *,
         api_key: str | None = None,
         api_url: str | None = None,
-        timeout: float = 300.0,
+        timeout: float = 900.0,
     ) -> None:
         if api_key or api_url:
             from zylora.config import configure
