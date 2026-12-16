@@ -1,6 +1,6 @@
 [project]
 name = "zylora"
-version = "0.3.0"
+version = "0.3.1"
 description = "Serverless GPU functions — deploy ML models with a decorator"
 readme = "README.md"
 license = "MIT"
