@@ -7,6 +7,7 @@ serialization. Both sync and async interfaces are provided.
 from __future__ import annotations
 
 import asyncio
+import json
 import time
 from collections.abc import AsyncIterator, Iterator
 from typing import Any
@@ -451,42 +452,53 @@ def _check_response(resp: httpx.Response) -> None:
 
 def _parse_sse_sync(resp: httpx.Response) -> Iterator[str]:
     """Parse SSE events from a sync streaming response."""
-    import json as json_mod
-
+    event = ""
     for line in resp.iter_lines():
-        if line.startswith("data: "):
-            payload = line[6:]
-            if payload == "[DONE]":
+        if line.startswith("event:"):
+            event = line[6:].strip()
+        elif line.startswith("data: "):
+            if line[6:] == "[DONE]" or event == "done":
                 return
-            try:
-                data = json_mod.loads(payload)
-                if "chunk" in data:
-                    yield data["chunk"]
-            except json_mod.JSONDecodeError:
-                yield payload
-        elif line.startswith("event: done"):
-            return
-        elif line.startswith("event: error"):
-            # Next data line will have the error details
-            continue
+            chunk = _stream_chunk(event, line[6:])
+            if chunk is not None:
+                yield chunk
+        elif not line:
+            event = ""
 
 
 async def _parse_sse_async(resp: httpx.Response) -> AsyncIterator[str]:
     """Parse SSE events from an async streaming response."""
-    import json as json_mod
-
+    event = ""
     async for line in resp.aiter_lines():
-        if line.startswith("data: "):
-            payload = line[6:]
-            if payload == "[DONE]":
+        if line.startswith("event:"):
+            event = line[6:].strip()
+        elif line.startswith("data: "):
+            if line[6:] == "[DONE]" or event == "done":
                 return
-            try:
-                data = json_mod.loads(payload)
-                if "chunk" in data:
-                    yield data["chunk"]
-            except json_mod.JSONDecodeError:
-                yield payload
-        elif line.startswith("event: done"):
-            return
-        elif line.startswith("event: error"):
-            continue
+            chunk = _stream_chunk(event, line[6:])
+            if chunk is not None:
+                yield chunk
+        elif not line:
+            event = ""
+
+
+def _stream_chunk(event: str, payload: str) -> str | None:
+    """The text one event adds to the stream, or ``None`` for progress events.
+
+    The result arrives as an ``output`` event, or as ``chunk`` events when a function streams
+    tokens. A failed run arrives as an ``error`` event and raises.
+    """
+    try:
+        data = json.loads(payload)
+    except json.JSONDecodeError:
+        return payload
+    if not isinstance(data, dict):
+        return payload
+    if event == "error":
+        raise ZyloraError(str(data.get("error") or "The run failed"), code=data.get("code"))
+    if "chunk" in data:
+        return str(data["chunk"])
+    if event == "output":
+        output = data.get("output")
+        return output if isinstance(output, str) else json.dumps(output)
+    return None

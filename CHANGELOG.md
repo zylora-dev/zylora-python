@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1 (unreleased)
+
+- `stream()` now yields the function's output. Before, it yielded nothing.
+- `stream()` raises when the run fails.
+
 ## 0.3.0 (2026-12-16)
 
 - Reserve GPUs with `zy.reservations`: list, create, update, cancel, attach and detach. Buying calls are never retried.
