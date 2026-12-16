@@ -36,18 +36,22 @@ from zylora.exceptions import (
     ZyloraError,
     ZyloraTimeoutError,
 )
+from zylora.types import CancelledReservation, Reservation, ReservationTerm
 
-__version__ = "0.2.1"
+__version__ = "0.3.0"
 
 __all__ = [
     "AuthenticationError",
     "BuildError",
+    "CancelledReservation",
     "FunctionError",
     "FunctionNotFoundError",
     "InsufficientCreditsError",
     "NoCapacityError",
     "ProviderError",
     "RateLimitError",
+    "Reservation",
+    "ReservationTerm",
     "TierLimitError",
     "ValidationError",
     "Zylora",

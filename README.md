@@ -91,3 +91,17 @@ Full documentation: [docs.zylora.dev](https://docs.zylora.dev)
 ## License
 
 MIT
+
+## Reserved GPUs
+
+Hold GPUs for a day, week or month (Hacker and Team plans, where reservations are enabled).
+
+```python
+from zylora import Zylora
+
+zy = Zylora()
+r = zy.reservations.create(gpu_type="l4", count=1, term="day", auto_renew=False)  # charges credits
+zy.reservations.attach(r.id, "my-function")
+zy.reservations.list()
+zy.reservations.cancel(r.id)
+```
