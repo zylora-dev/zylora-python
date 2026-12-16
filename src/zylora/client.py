@@ -348,7 +348,7 @@ class AsyncJob:
         self.job_id = job_id
         self._client = client
 
-    def result(self, *, timeout: float = 300.0, poll_interval: float = 1.0) -> Any:
+    def result(self, *, timeout: float = 900.0, poll_interval: float = 1.0) -> Any:
         """Block until the job completes and return the result."""
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
@@ -365,7 +365,7 @@ class AsyncJob:
             time.sleep(poll_interval)
         raise ZyloraTimeoutError(f"Job {self.job_id} did not complete within {timeout}s")
 
-    async def aresult(self, *, timeout: float = 300.0, poll_interval: float = 1.0) -> Any:
+    async def aresult(self, *, timeout: float = 900.0, poll_interval: float = 1.0) -> Any:
         """Async variant of :meth:`result`."""
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
