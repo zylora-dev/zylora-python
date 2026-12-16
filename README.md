@@ -20,53 +20,50 @@
 pip install zylora
 ```
 
-### Define a GPU function
+Deploy a function with the [`zy` CLI](https://github.com/zylora-dev/zylora-cli/releases) (`pip` installs the SDK only):
 
 ```python
-import zylora
-
-@zylora.fn(gpu="H100")
-def embed(text: str) -> list[float]:
-    from transformers import AutoModel
-    model = AutoModel.from_pretrained("BAAI/bge-large-en-v1.5")
-    return model.encode(text).tolist()
+# main.py
+def handler(text: str) -> dict:
+    return {"length": len(text)}
 ```
 
-### Deploy
-
 ```bash
+zy init --name length --gpu l4   # writes zylora.toml
 zy deploy
 ```
 
-### Invoke
-
-```python
-# Local (development)
-result = embed("hello world")
-
-# Remote (deployed)
-result = embed.remote("hello world")
-
-# Batch
-results = embed.map(["hello", "world", "foo"])
-
-# Streaming (for LLMs)
-for token in generate.stream("Tell me a joke"):
-    print(token, end="", flush=True)
-
-# Async
-job = embed.remote_async("hello")
-result = job.result()
-```
-
-### Client API (without decorator)
+Call it:
 
 ```python
 from zylora import Zylora
 
 zy = Zylora()
-result = zy.invoke("embed", {"text": "hello"})
+print(zy.invoke("length", {"text": "hello"}))
+
+zy.batch("length", [{"text": "a"}, {"text": "bb"}])      # many inputs in parallel
+job = zy.invoke_async("length", {"text": "hello"})        # queued; job.result() waits
+for chunk in zy.stream("generate", {"prompt": "Hi"}):     # for functions that yield
+    print(chunk, end="", flush=True)
 ```
+
+### The `@zylora.fn` decorator
+
+The decorator is a shortcut for **calling** a deployed function by the same name:
+
+```python
+import zylora
+
+@zylora.fn(gpu="l4", name="length")
+def length(text: str) -> dict:
+    return {"length": len(text)}
+
+length("hello")          # runs here, on your machine
+length.remote("hello")   # calls the deployed function "length"
+```
+
+`zy deploy` does **not** read the decorator. The GPU, timeout, warm instances and entry point come from `zylora.toml`, and libraries come
+from `requirements.txt`. Arguments such as `gpu`, `packages`, `concurrency` and `routing` have no effect on the deployment.
 
 ## Authentication
 
@@ -82,24 +79,10 @@ Or use the CLI:
 zy login
 ```
 
-## Configuration
+## Errors
 
-### `@zylora.fn()` options
-
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `gpu` | `str` | *required* | GPU type: `t4`, `l4`, `rtx4090`, `a100_40gb`, `a100_80gb`, `l40s`, `h100`, `h200`, `b200`, `mi300x` |
-| `name` | `str` | function name | Custom function name |
-| `packages` | `list[str]` | `[]` | pip packages to install |
-| `model` | `str` | `None` | Model to download during build |
-| `timeout` | `int` | `300` | Execution timeout (seconds) |
-| `min_instances` | `int` | `0` | Minimum warm instances |
-| `max_instances` | `int` | `10` | Maximum concurrent instances |
-| `concurrency` | `int` | `1` | Requests per instance |
-| `image` | `str` | `None` | Custom base Docker image |
-| `runtime` | `str` | `"python312"` | Python runtime version |
-| `routing` | `str` | `"cost_optimized"` | Routing strategy |
-| `visibility` | `str` | `"private"` | Function visibility |
+Errors carry the API's `code`. A monthly spend cap that would be exceeded arrives as HTTP 402 with code `spend_cap_reached`
+(raised as `InsufficientCreditsError`).
 
 ## Documentation
 
