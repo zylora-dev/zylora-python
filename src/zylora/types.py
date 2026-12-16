@@ -130,9 +130,7 @@ class BatchResponse(BaseModel):
     def _compute_stats(self) -> BatchResponse:
         if not self.total and self.results:
             self.total = len(self.results)
-            self.succeeded = sum(
-                1 for r in self.results if r.status == InvocationStatus.COMPLETED
-            )
+            self.succeeded = sum(1 for r in self.results if r.status == InvocationStatus.COMPLETED)
             self.failed = self.total - self.succeeded
         return self
 
@@ -154,6 +152,38 @@ class FunctionInfo(BaseModel):
     active_deployment_id: str | None = None
     created_at: datetime
     updated_at: datetime
+
+
+class ReservationTerm(str, enum.Enum):
+    """How long a reservation period lasts."""
+
+    DAY = "day"
+    WEEK = "week"
+    MONTH = "month"
+
+
+class Reservation(BaseModel):
+    """GPUs held for you."""
+
+    id: str
+    gpu_type: str
+    count: int
+    term: ReservationTerm
+    status: str
+    auto_renew: bool
+    function_id: str | None = None
+    price_cents_per_period: int
+    period_start: datetime
+    period_end: datetime
+    created_at: datetime
+
+
+class CancelledReservation(BaseModel):
+    """Returned by DELETE /v1/reservations/{id}."""
+
+    id: str
+    status: str
+    refund_cents: int
 
 
 # ---------------------------------------------------------------------------

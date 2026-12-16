@@ -29,6 +29,7 @@ from zylora.exceptions import (
     ZyloraError,
     ZyloraTimeoutError,
 )
+from zylora.reservations import Reservations
 from zylora.serialization import deserialize_output, serialize_input
 from zylora.types import (
     AsyncJobResponse,
@@ -68,6 +69,7 @@ class Zylora:
         self._timeout = timeout
         self._sync_client: httpx.Client | None = None
         self._async_client: httpx.AsyncClient | None = None
+        self.reservations = Reservations(self)
 
     # ------------------------------------------------------------------
     # Synchronous helpers
@@ -269,11 +271,13 @@ class Zylora:
         config: Config,
         method: str,
         path: str,
+        *,
+        retries: int = _MAX_RETRIES,
         **kwargs: Any,
     ) -> httpx.Response:
         client = self._get_sync(config)
         last_exc: Exception | None = None
-        for attempt in range(_MAX_RETRIES):
+        for attempt in range(retries):
             try:
                 resp = client.request(method, path, **kwargs)
                 if resp.status_code < 500:
@@ -282,7 +286,7 @@ class Zylora:
                 last_exc = _map_error(resp)
             except httpx.TransportError as exc:
                 last_exc = exc
-            if attempt < _MAX_RETRIES - 1:
+            if attempt < retries - 1:
                 time.sleep(_RETRY_BASE_DELAY * (2**attempt))
         raise last_exc or ZyloraError("Request failed after retries")
 
@@ -291,11 +295,13 @@ class Zylora:
         config: Config,
         method: str,
         path: str,
+        *,
+        retries: int = _MAX_RETRIES,
         **kwargs: Any,
     ) -> httpx.Response:
         client = self._get_async(config)
         last_exc: Exception | None = None
-        for attempt in range(_MAX_RETRIES):
+        for attempt in range(retries):
             try:
                 resp = await client.request(method, path, **kwargs)
                 if resp.status_code < 500:
@@ -304,7 +310,7 @@ class Zylora:
                 last_exc = _map_error(resp)
             except httpx.TransportError as exc:
                 last_exc = exc
-            if attempt < _MAX_RETRIES - 1:
+            if attempt < retries - 1:
                 await asyncio.sleep(_RETRY_BASE_DELAY * (2**attempt))
         raise last_exc or ZyloraError("Request failed after retries")
 
