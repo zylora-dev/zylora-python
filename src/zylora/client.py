@@ -30,6 +30,7 @@ from zylora.exceptions import (
     ZyloraError,
     ZyloraTimeoutError,
 )
+from zylora.listings import Listings
 from zylora.reservations import Reservations
 from zylora.serialization import deserialize_output, serialize_input
 from zylora.types import (
@@ -71,6 +72,7 @@ class Zylora:
         self._sync_client: httpx.Client | None = None
         self._async_client: httpx.AsyncClient | None = None
         self.reservations = Reservations(self)
+        self.listings = Listings(self)
 
     # ------------------------------------------------------------------
     # Synchronous helpers
