@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0 (2027-01-01)
+
+- New: `zy.listings` to find and call published APIs (`search`, `call`, `start`, `job`, and async forms). Publishing is opening in stages; until your account is invited these answer "not found".
+
 ## 0.3.1 (unreleased)
 
 - `stream()` now yields the function's output. Before, it yielded nothing.

@@ -105,3 +105,14 @@ zy.reservations.attach(r.id, "my-function")
 zy.reservations.list()
 zy.reservations.cancel(r.id)
 ```
+
+## Published APIs
+
+Call an API that another user published. The call is paid from your credits.
+
+```python
+job = zy.listings.call("creator/name", {"url": "https://example.com/a.wav"})
+print(job.status, job.output)
+```
+
+Publishing is opening in stages; see https://zylora.dev/publish/.
