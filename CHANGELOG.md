@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1 (2027-01-02)
+
+- New GPU types: `a40`, `rtx_a6000` and `rtx_pro_6000`.
+
 ## 0.4.0 (2027-01-01)
 
 - New: `zy.listings` to find and call published APIs (`search`, `call`, `start`, `job`, and async forms). Publishing is opening in stages; until your account is invited these answer "not found".
