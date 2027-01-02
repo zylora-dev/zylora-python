@@ -39,7 +39,7 @@ from zylora.exceptions import (
 from zylora.listings import CallAccepted, CallJob, Listings
 from zylora.types import CancelledReservation, Reservation, ReservationTerm
 
-__version__ = "0.4.0"
+__version__ = "0.4.1"
 
 __all__ = [
     "AuthenticationError",
